@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { speak, chime, thud, toggleVoice, onVoiceChange } from './sound.js';
 
-// Running totals across the three cards, shown on the Complete screen. There are no points or streaks.
-var totals = { heard: 0, tries: 0, hints: 0 };
+// Nothing is counted or scored. The only progress shown is which card you are on and how many problems are left.
 var cardNo = 0; // which card (level) is on the table: 0, 1 or 2
 function parts() { return LEVELS[cardNo].parts; }
 
@@ -39,7 +38,7 @@ var game = createMachine('game', 'intro', {
 // Each part also has its own small lifecycle for the round:
 //   fine:   unheard -> heard
 //   broken: unheard -> heard -> fixed
-var round = { broken: {}, fixed: {}, heard: {}, wrongTried: {}, tries: 0, number: 1, selected: null, hinted: {}, hints: 0 };
+var round = { broken: {}, fixed: {}, heard: {}, wrongTried: {}, number: 1, selected: null, hinted: {} };
 
 var listBox = document.getElementById('parts');
 var inspect = document.getElementById('inspect');
@@ -99,7 +98,7 @@ function renderList() {
     li.appendChild(b);
     listBox.appendChild(li);
   });
-  scoreBox.textContent = 'Card ' + (cardNo + 1) + ' of ' + LEVELS.length + ': ' + LEVELS[cardNo].title + ' · ' + brokenLeft() + ' of 3 problems left · wrong tries: ' + round.tries;
+  scoreBox.textContent = 'Card ' + (cardNo + 1) + ' of ' + LEVELS.length + ': ' + LEVELS[cardNo].title + ' · ' + brokenLeft() + ' of 3 problems left';
   document.body.setAttribute('data-card', String(cardNo + 1));
   document.body.setAttribute('data-left', String(brokenLeft()));
 }
@@ -154,7 +153,7 @@ function showPart(p, isBroken, note) {
   var hintText = document.getElementById('hintText');
   if (round.hinted[p.id]) hintText.textContent = hintFor(p);
   hintBtn.onclick = function () {
-    if (!round.hinted[p.id]) { round.hinted[p.id] = true; round.hints++; }
+    round.hinted[p.id] = true;
     hintText.textContent = hintFor(p);
   };
   var opts = inspect.querySelector('.opts');
@@ -189,7 +188,6 @@ function choose(p, o, k, btn) {
   } else {
     game.send('WRONG');
     thud();
-    round.tries++;
     if (!round.wrongTried[p.id]) round.wrongTried[p.id] = {};
     round.wrongTried[p.id][k] = true;
     btn.setAttribute('aria-disabled', 'true');
@@ -201,27 +199,17 @@ function choose(p, o, k, btn) {
   }
 }
 
-function countHeard() {
-  var n = 0;
-  for (var id in round.heard) n++;
-  return n;
-}
-
-function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
-
 function win() {
   var last = cardNo === LEVELS.length - 1;
   level.send(last ? 'FINISH' : 'CLEAR');
-  totals.heard += countHeard(); totals.tries += round.tries; totals.hints += round.hints;
   var html;
   if (last) {
     html = '<h2 tabindex="-1" id="partTitle">Complete</h2>' +
       '<p>All three cards pass. On screen, nothing changed. To a screen reader user, every card now makes sense.</p>' +
-      '<ul class="totals"><li>Parts you listened to: ' + totals.heard + '</li><li>Wrong tries: ' + totals.tries + '</li><li>Hints used: ' + totals.hints + '</li></ul>' +
       '<p><button class="primary" id="again">Play again with new problems</button></p>';
   } else {
     html = '<h2 tabindex="-1" id="partTitle">This card passes</h2>' +
-      '<p>All three problems fixed with ' + plural(round.tries, 'wrong try').replace('wrong trys', 'wrong tries') + ' and ' + plural(round.hints, 'hint') + '. The back of the card shows the tree with no holes.</p>' +
+      '<p>All three problems fixed. The back of the card shows the tree with no holes.</p>' +
       '<p><button class="primary" id="next">Next card: ' + LEVELS[cardNo + 1].title + '</button></p>';
   }
   html += '<p><a href="../START_HERE.html">Back to the start</a></p>';
@@ -256,7 +244,6 @@ function nextCard() {
 function restartGame() {
   if (!level.send('RESTART')) return;
   round.number++;
-  totals = { heard: 0, tries: 0, hints: 0 };
   travelTo(0, function () { loadCard(0); });
 }
 
@@ -319,7 +306,7 @@ function clearEffects() {
 function newRound() {
   game.send('NEW_ROUND');
   round.broken = pickBroken();
-  round.fixed = {}; round.heard = {}; round.wrongTried = {}; round.tries = 0; round.selected = null; round.hinted = {}; round.hints = 0;
+  round.fixed = {}; round.heard = {}; round.wrongTried = {}; round.selected = null; round.hinted = {};
   document.body.setAttribute('data-round', String(round.number));
   inspect.innerHTML = '<h2 tabindex="-1" id="partTitle">Find the three problems</h2><p>The card looks finished. Three of its five parts are broken for screen reader users. Choose a part to hear what a screen reader says, then pick the fix.</p>';
   renderList();

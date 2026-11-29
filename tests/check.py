@@ -84,7 +84,8 @@ with sync_playwright() as p:
     check("levels: card 3 loads", page.get_attribute("body", "data-card") == "3")
     solve_card()
     check("levels: card 3 finishes the game", page.get_attribute("body", "data-level") == "finished")
-    check("complete: shows the three totals", page.locator(".totals li").count() == 3 and "Complete" in page.text_content("#partTitle"))
+    check("complete: shows no counts or score", "Complete" in page.text_content("#inspect") and not any(w in page.text_content("#inspect").lower() for w in ["wrong tr", "hints used", "listened to"]))
+    check("score line: progress only, no wrong-try count", "problems left" in page.text_content("#score") and "wrong" not in page.text_content("#score"))
     page.click("#again")
     page.wait_for_function("document.body.dataset.card === '1' && document.body.dataset.travel === 'resting'", timeout=4000)
     check("levels: Play again starts at card 1", page.get_attribute("body", "data-card") == "1" and page.get_attribute("body", "data-level") == "playing")
@@ -95,9 +96,8 @@ with sync_playwright() as p:
     page.click("#hintBtn")
     hint = page.text_content("#hintText")
     check("hint: button hint mentions the checker and the nudge", "checker from step 1" in hint and "role and a name" in hint, hint)
-    check("hint: counted once", page.evaluate("window.A11yFixPath.round.hints") == 1)
-    page.click("#hintBtn")
-    check("hint: second press not counted again", page.evaluate("window.A11yFixPath.round.hints") == 1)
+    page.click("#parts button >> nth=0"); page.click("#parts button[data-part=button]")
+    check("hint: stays shown when you come back to the part", "checker from step 1" in page.text_content("#hintText"))
 
     # Voice: selecting a part queues its words; M mutes the sound
     page.click("#parts button >> nth=0")
