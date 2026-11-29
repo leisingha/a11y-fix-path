@@ -2,6 +2,7 @@
 // No timer. Each round breaks a different 3 of the 5 parts, so it can be played again.
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
+import { roundRect, SANS, MONO } from './panel.js';
 import { speak, chime, thud, toggleVoice, onVoiceChange } from './sound.js';
 
 // Nothing is counted or scored. The only progress shown is which card you are on and how many problems are left.
@@ -248,7 +249,7 @@ function restartGame() {
 }
 
 // ---------- the map: three stops, one tile ----------
-// The tile hops along the track to the next card, and the card loads when it lands.
+// The tile glides along the track to the next card, and the card loads when it lands.
 //
 //   resting --GO--> traveling --ARRIVE--> resting
 //
@@ -300,7 +301,7 @@ placeTile(0);
 
 // Effects belong to the old card's meshes, so they are dropped when the card changes.
 function clearEffects() {
-  pulses = []; ripples = []; confetti = [];
+  pulses = []; ripples = []; glows = [];
 }
 
 function newRound() {
@@ -373,15 +374,15 @@ document.addEventListener('keydown', function (e) {
 // Called every frame from loop(). Smooth start and stop, and the card lifts a little mid-turn.
 function stepTurn(dt) {
   if (turn.t >= 1 || !cardGroup) return;
-  turn.t = Math.min(1, turn.t + dt / 0.7);
-  var e = turn.t < 0.5 ? 2 * turn.t * turn.t : 1 - Math.pow(-2 * turn.t + 2, 2) / 2;
+  turn.t = Math.min(1, turn.t + dt / 0.75);
+  var e = turn.t < 0.5 ? 4 * turn.t * turn.t * turn.t : 1 - Math.pow(-2 * turn.t + 2, 3) / 2;
   cardGroup.rotation.y = turn.from + (turn.to - turn.from) * e;
-  cardGroup.position.z = Math.sin(turn.t * Math.PI) * 80;
+  cardGroup.position.z = Math.sin(turn.t * Math.PI) * 60;
   if (turn.t >= 1) finishTurn();
 }
 
 // ---------- Three.js: the card is a group of flat planes, seen through a perspective camera ----------
-// Everything that belongs to the card (parts, badges, ring, ripples, confetti) goes in cardGroup,
+// Everything that belongs to the card (parts, badges, ring, ripples, glow) goes in cardGroup,
 // so the whole card can later be turned over as one object.
 var renderer, scene, camera, cardGroup, meshes = {}, badges = {}, ring, pulses = [];
 var FOV = 20, HALF = 260; // HALF: half the height of the area the camera must fit, in card units
@@ -398,124 +399,187 @@ function tex(draw, w, h) {
 }
 
 function plane(w, h, texture, color) {
-  var m = new THREE.MeshBasicMaterial(texture ? { map: texture, transparent: true } : { color: color });
+  var m = new THREE.MeshBasicMaterial(texture ? { map: texture, transparent: true } : { color: color, transparent: true });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
 }
 
-// A white box with a border and one line of grey text, used by the sign-in fields.
-function field(g, w, h, text) {
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#55555c'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-  g.fillStyle = '#76767d'; g.font = '400 20px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillText(text, 14, h / 2);
+// ---------- drawing the parts of the cards ----------
+// Icons are from the Lucide icon set (ISC licence). Each one is a list of SVG paths on a 24 x 24 grid.
+function circlePath(cx, cy, r) {
+  return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0';
+}
+var ICONS = {
+  mail: ['M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'],
+  send: ['M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z', 'm21.854 2.147-10.94 10.939'],
+  info: [circlePath(12, 12, 10), 'M12 16v-4', 'M12 8h.01'],
+  search: [circlePath(11, 11, 8), 'm21 21-4.3-4.3'],
+  cart: [circlePath(8, 21, 1), circlePath(19, 21, 1), 'M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12'],
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  alert: [circlePath(12, 12, 10), 'M12 8v4', 'M12 16h.01']
+};
+
+// Draw one icon with its top-left corner at x, y, size pixels wide.
+function icon(g, name, x, y, size, color, width) {
+  g.save();
+  g.translate(x, y);
+  g.scale(size / 24, size / 24);
+  g.strokeStyle = color;
+  g.lineWidth = width || 2;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  var paths = ICONS[name];
+  for (var i = 0; i < paths.length; i++) g.stroke(new Path2D(paths[i]));
+  g.restore();
+}
+
+// A text field: white, rounded, thin grey border, with grey placeholder text (or dark text for a filled value).
+function field(g, w, h, text, filled) {
+  g.fillStyle = '#ffffff';
+  roundRect(g, 1, 1, w - 2, h - 2, 9); g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = '#d4d4d8';
+  roundRect(g, 1, 1, w - 2, h - 2, 9); g.stroke();
+  g.fillStyle = filled ? '#18181b' : '#a1a1aa';
+  g.font = '400 18px ' + SANS; g.textBaseline = 'middle';
+  g.fillText(text, 16, h / 2 + 1);
+}
+
+// A small grey rounded square behind an icon, like an icon button in a nav bar.
+function iconButton(g, w, h, name) {
+  g.fillStyle = '#f4f4f5';
+  roundRect(g, 0, 0, w, h, 12); g.fill();
+  icon(g, name, (w - 26) / 2, (h - 26) / 2, 26, '#18181b', 2);
 }
 
 var DRAW = {
+  // ---- card 1: newsletter
   img: function (g, w, h) {
-    g.fillStyle = '#ffe2a8'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#1d1d1f'; g.lineWidth = 4;
-    g.fillRect(22, 36, w - 44, h - 72); g.strokeRect(22, 36, w - 44, h - 72);
-    g.beginPath(); g.moveTo(22, 36); g.lineTo(w / 2, h / 2 + 6); g.lineTo(w - 22, 36); g.stroke();
+    g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); g.fill();
+    icon(g, 'mail', w / 2 - 30, h / 2 - 30, 60, '#b45309', 1.6);
   },
   heading: function (g, w, h) {
-    g.fillStyle = '#1d1d1f'; g.font = '700 26px system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = '#18181b'; g.font = '600 26px ' + SANS; g.textBaseline = 'middle';
     g.fillText('Weekly accessibility tips', 4, h / 2);
   },
-  input: function (g, w, h) {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#55555c'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-    g.fillStyle = '#76767d'; g.font = '400 20px system-ui, sans-serif'; g.textBaseline = 'middle';
-    g.fillText('Email address', 14, h / 2);
-  },
+  input: function (g, w, h) { field(g, w, h, 'Email address', false); },
   button: function (g, w, h) {
-    g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffffff'; g.beginPath();
-    g.moveTo(12, h / 2); g.lineTo(w - 12, 13); g.lineTo(w / 2 + 2, h - 12); g.lineTo(w / 2 - 3, h / 2 + 3); g.closePath(); g.fill();
+    g.fillStyle = '#2563eb';
+    roundRect(g, 0, 0, w, h, 12); g.fill();
+    icon(g, 'send', (w - 26) / 2, (h - 26) / 2, 26, '#ffffff', 2);
   },
-  link: function (g, w, h) {
-    g.strokeStyle = '#1f5fbf'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#1f5fbf'; g.font = '700 24px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('i', w / 2, h / 2 + 1);
-  },
+  link: function (g, w, h) { icon(g, 'info', 4, 4, w - 8, '#2563eb', 2); },
   // ---- card 2: sign-in form
   signinTitle: function (g, w, h) {
-    g.fillStyle = '#1d1d1f'; g.font = '700 30px system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = '#18181b'; g.font = '600 28px ' + SANS; g.textBaseline = 'middle';
     g.fillText('Sign in', 4, h / 2);
   },
   signinEmail: function (g, w, h) { field(g, w, h, 'Email', false); },
-  signinPassword: function (g, w, h) { field(g, w, h, '••••••••', false); },
+  signinPassword: function (g, w, h) { field(g, w, h, '••••••••', true); },
   signinError: function (g, w, h) {
-    g.fillStyle = '#b3261e'; g.font = '600 18px system-ui, sans-serif'; g.textBaseline = 'middle';
-    g.fillText('Wrong password', 4, h / 2);
+    icon(g, 'alert', 4, (h - 18) / 2, 18, '#b91c1c', 2);
+    g.fillStyle = '#b91c1c'; g.font = '500 17px ' + SANS; g.textBaseline = 'middle';
+    g.fillText('Wrong password', 30, h / 2 + 1);
   },
   signinButton: function (g, w, h) {
-    g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffffff'; g.font = '700 22px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#18181b';
+    roundRect(g, 0, 0, w, h, 10); g.fill();
+    g.fillStyle = '#fafafa'; g.font = '600 20px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('Sign in', w / 2, h / 2 + 1);
   },
   // ---- card 3: nav bar
   navLogo: function (g, w, h) {
-    g.fillStyle = '#1d1d1f'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffe2a8'; g.font = '700 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#18181b';
+    roundRect(g, 0, 0, w, h, 16); g.fill();
+    g.fillStyle = '#fafafa'; g.font = '700 30px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('A', w / 2, h / 2 + 2);
   },
   navLang: function (g, w, h) {
-    g.strokeStyle = '#55555c'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
-    g.fillStyle = '#1d1d1f'; g.font = '600 18px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#f4f4f5';
+    roundRect(g, 1, 1, w - 2, h - 2, h / 2 - 1); g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = '#e4e4e7';
+    roundRect(g, 1, 1, w - 2, h - 2, h / 2 - 1); g.stroke();
+    g.fillStyle = '#18181b'; g.font = '600 15px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('EN', w / 2, h / 2 + 1);
   },
-  navSearch: function (g, w, h) {
-    g.strokeStyle = '#1d1d1f'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2 - 4, h / 2 - 4, 12, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(w / 2 + 5, h / 2 + 5); g.lineTo(w / 2 + 16, h / 2 + 16); g.stroke();
-  },
+  navSearch: function (g, w, h) { iconButton(g, w, h, 'search'); },
   navCart: function (g, w, h) {
-    g.strokeStyle = '#1d1d1f'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
-    g.moveTo(8, 12); g.lineTo(15, 12); g.lineTo(20, 34); g.lineTo(42, 34); g.lineTo(46, 18); g.lineTo(17, 18); g.stroke();
-    g.fillStyle = '#b3261e'; g.beginPath(); g.arc(w - 10, 10, 10, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff'; g.font = '700 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('2', w - 10, 11);
+    iconButton(g, w, h, 'cart');
+    g.fillStyle = '#dc2626'; g.beginPath(); g.arc(w - 9, 9, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.font = '700 12px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('2', w - 9, 10);
   },
-  navMenu: function (g, w, h) {
-    g.fillStyle = '#1d1d1f';
-    for (var i = 0; i < 3; i++) g.fillRect(12, 14 + i * 12, w - 24, 5);
-  }
+  navMenu: function (g, w, h) { iconButton(g, w, h, 'menu'); }
 };
 
 function badgeTex(kind) {
   return tex(function (g, w, h) {
-    g.fillStyle = kind === 'fixed' ? '#1e6b3a' : '#9a9aa0';
+    g.fillStyle = kind === 'fixed' ? '#16a34a' : '#a1a1aa';
     g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.lineCap = 'round';
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(9, h / 2 + 1); g.lineTo(w / 2 - 2, h - 10); g.lineTo(w - 8, 10); g.stroke();
   }, 32, 32);
 }
 var BADGE_FIXED, BADGE_FINE;
+
+// The front of the card: a white rounded card with a thin border and a soft shadow under it.
+// The texture is bigger than the card so the shadow has room.
+var CARD_W = 392, CARD_H = 452, CARD_PAD = 36;
+function cardFrontTex() {
+  return tex(function (g, w, h) {
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, 0.10)'; g.shadowBlur = 28; g.shadowOffsetY = 10;
+    g.fillStyle = '#ffffff';
+    roundRect(g, CARD_PAD, CARD_PAD, CARD_W, CARD_H, 22); g.fill();
+    g.restore();
+    g.lineWidth = 1.5; g.strokeStyle = '#e4e4e7';
+    roundRect(g, CARD_PAD, CARD_PAD, CARD_W, CARD_H, 22); g.stroke();
+  }, CARD_W + CARD_PAD * 2, CARD_H + CARD_PAD * 2);
+}
+
+// A rounded outline, used for the selection marker and the win glow.
+function outlineTex(w, h, color, width) {
+  return tex(function (g, cw, ch) {
+    g.lineWidth = width; g.strokeStyle = color;
+    roundRect(g, width, width, cw - width * 2, ch - width * 2, 14); g.stroke();
+  }, w, h);
+}
 
 // Empty the card group and draw the parts of one level into it.
 function buildCard(levelIndex) {
   while (cardGroup.children.length) cardGroup.remove(cardGroup.children[0]);
   meshes = {}; badges = {};
 
-  var shadow = plane(392, 452, null, 0xe4e4e7); shadow.position.set(6, -6, -2); cardGroup.add(shadow);
-  var card = plane(392, 452, null, 0xffffff); card.position.set(0, 0, -1); cardGroup.add(card);
+  var card = plane(CARD_W + CARD_PAD * 2, CARD_H + CARD_PAD * 2, cardFrontTex()); card.position.set(0, 0, -1); cardGroup.add(card);
+
+  // The nav bar sits on top of a page. Grey placeholder blocks hint at that page below it.
+  // They are only a picture: no words and nothing to click, so the HTML list stays complete.
+  if (LEVELS[levelIndex].id === 'nav') {
+    var page = plane(330, 190, tex(function (g, w, h) {
+      g.fillStyle = '#e4e4e7'; g.fillRect(0, 0, w, 1.5);
+      g.fillStyle = '#f4f4f5';
+      roundRect(g, 0, 22, w, 96, 12); g.fill();
+      roundRect(g, 0, 132, w * 0.7, 14, 7); g.fill();
+      roundRect(g, 0, 156, w * 0.45, 14, 7); g.fill();
+    }, 330, 190));
+    page.position.set(0, -110, -0.5);
+    cardGroup.add(page);
+  }
 
   LEVELS[levelIndex].parts.forEach(function (p) {
-    var draw = DRAW[p.draw] || function (g, w, h) { g.fillStyle = '#d0d0d4'; g.fillRect(0, 0, w, h); };
+    var draw = DRAW[p.draw] || function (g, w, h) { g.fillStyle = '#d4d4d8'; g.fillRect(0, 0, w, h); };
     var m = plane(p.w, p.h, tex(draw, p.w, p.h));
     m.position.set(p.x || 0, p.y, 0);
     m.userData.id = p.id;
     cardGroup.add(m);
     meshes[p.id] = m;
-    var b = plane(28, 28, BADGE_FIXED);
+    var b = plane(26, 26, BADGE_FIXED);
     b.position.set((p.x || 0) + p.w / 2 + 2, p.y + p.h / 2 + 2, 1);
     b.visible = false;
     cardGroup.add(b);
     badges[p.id] = b;
   });
 
-  // Selection ring: four thin bars around the selected part.
-  ring = new THREE.Group();
-  for (var i = 0; i < 4; i++) ring.add(plane(1, 1, null, 0x1f5fbf));
+  // Selection marker: a rounded outline around the selected part. Its texture is made when a part is selected.
+  ring = plane(1, 1, null, 0xffffff);
   ring.visible = false;
   cardGroup.add(ring);
 
@@ -524,18 +588,25 @@ function buildCard(levelIndex) {
 
 // ---------- the back of the card: its accessibility tree ----------
 // One sphere per part. Solid green = the part has a good role and name.
-// Hollow red wireframe = broken, so the tree has a hole where a name should be.
+// Hollow red ring = broken, so the tree has a hole where a name should be.
 var treeNodes = {}, treeLabels = {};
-var BACK_BG = '#22263a';
+var BACK_BG = '#18181b';
 var SPHERE = new THREE.SphereGeometry(13, 24, 16);
-var NODE_OK = new THREE.MeshLambertMaterial({ color: 0x3fae68 });
-var SPHERE_HOLLOW = new THREE.SphereGeometry(14, 8, 6); // fewer lines, so the wireframe reads as hollow
-var NODE_BROKEN = new THREE.MeshBasicMaterial({ color: 0xff5a4f, wireframe: true });
+var NODE_OK = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+var SPHERE_HOLLOW = new THREE.RingGeometry(9, 13, 48); // a ring: the node is there but empty inside
+var NODE_BROKEN = new THREE.MeshBasicMaterial({ color: 0xf87171, side: THREE.DoubleSide });
 
 function labelTex(text, color) {
   return tex(function (g, w, h) {
     g.fillStyle = BACK_BG; g.fillRect(0, 0, w, h);
-    g.fillStyle = color; g.font = '600 13px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle';
+    // Shrink the text until it fits, so long names are never cut off.
+    var size = 13;
+    g.font = '500 ' + size + 'px ' + MONO;
+    while (g.measureText(text).width > w - 4 && size > 9) {
+      size -= 0.5;
+      g.font = '500 ' + size + 'px ' + MONO;
+    }
+    g.fillStyle = color; g.textBaseline = 'middle';
     g.fillText(text, 2, h / 2);
   }, 262, 30);
 }
@@ -548,9 +619,11 @@ function buildTree(levelIndex) {
   back.rotation.y = Math.PI;
   back.position.z = -3;
   cardGroup.add(back);
-  back.add(plane(392, 452, null, 0x22263a));
+  back.add(plane(CARD_W, CARD_H, tex(function (g, w, h) {
+    g.fillStyle = BACK_BG; roundRect(g, 0, 0, w, h, 22); g.fill();
+  }, CARD_W, CARD_H)));
 
-  var title = plane(262, 30, labelTex('Accessibility tree', '#c9cbe0'));
+  var title = plane(262, 30, labelTex('Accessibility tree', '#a1a1aa'));
   title.position.set(-35, 195, 1); back.add(title);
 
   // Root node and the line that joins it to every part.
@@ -559,7 +632,7 @@ function buildTree(levelIndex) {
   var rootLabel = plane(262, 30, labelTex(lv.treeRoot, '#ffffff'));
   rootLabel.position.set(1, 150, 1); back.add(rootLabel);
 
-  var lineMat = new THREE.LineBasicMaterial({ color: 0x8a8fb0 });
+  var lineMat = new THREE.LineBasicMaterial({ color: 0x52525b });
   var pts = [new THREE.Vector3(-150, 150, 2), new THREE.Vector3(-150, 150 - 70 * lv.parts.length, 2)];
   lv.parts.forEach(function (p, i) {
     var y = 80 - 70 * i;
@@ -608,7 +681,7 @@ function refreshTree() {
     treeNodes[p.id].material = row.broken ? NODE_BROKEN : NODE_OK;
     treeNodes[p.id].geometry = row.broken ? SPHERE_HOLLOW : SPHERE;
     var old = treeLabels[p.id].material.map;
-    treeLabels[p.id].material.map = labelTex(row.text, row.broken ? '#ff8a80' : '#ffffff');
+    treeLabels[p.id].material.map = labelTex(row.text, row.broken ? '#fca5a5' : '#fafafa');
     treeLabels[p.id].material.transparent = true;
     treeLabels[p.id].material.color.set(0xffffff);
     treeLabels[p.id].material.needsUpdate = true;
@@ -673,13 +746,13 @@ function highlight(id, isBroken) {
   if (!renderer) return;
   if (!id) { ring.visible = false; return; }
   var p = parts().filter(function (x) { return x.id === id; })[0];
-  var x = p.x || 0, y = p.y, w = p.w + 16, h = p.h + 16, t = 4;
-  var bars = ring.children;
-  bars[0].scale.set(w + t, t, 1); bars[0].position.set(x, y + h / 2, 2);
-  bars[1].scale.set(w + t, t, 1); bars[1].position.set(x, y - h / 2, 2);
-  bars[2].scale.set(t, h, 1); bars[2].position.set(x - w / 2, y, 2);
-  bars[3].scale.set(t, h, 1); bars[3].position.set(x + w / 2, y, 2);
-  bars.forEach(function (b) { b.material.color.set(isBroken ? 0xb3261e : 0x1f5fbf); });
+  var w = p.w + 20, h = p.h + 20;
+  var old = ring.material.map;
+  ring.material.map = outlineTex(w, h, isBroken ? '#dc2626' : '#2563eb', 3);
+  ring.material.needsUpdate = true;
+  if (old) old.dispose();
+  ring.scale.set(w, h, 1);
+  ring.position.set(p.x || 0, p.y, 2);
   ring.visible = true;
   refreshBadges();
 }
@@ -701,63 +774,67 @@ function pulse(id) {
   pulses.push({ id: id, t: 0 });
 }
 
-// Sound ripple: a ring spreads out from the part you inspect (red if broken, green if fine).
+// Sound ripple: a thin ring spreads out from the part you inspect (red if broken, green if fine).
 var ripples = [];
 function ripple(id, isBroken) {
   if (!renderer) return;
   var p = partById(id);
-  var count = reduceMotion ? 1 : 3;
+  var count = reduceMotion ? 1 : 2;
   for (var i = 0; i < count; i++) {
-    var ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64), new THREE.MeshBasicMaterial({ color: isBroken ? 0xb3261e : 0x1e6b3a, transparent: true, opacity: 0.8 }));
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 96), new THREE.MeshBasicMaterial({ color: isBroken ? 0xdc2626 : 0x16a34a, transparent: true, opacity: 0 }));
     ring.position.set(p.x || 0, p.y, 3);
     cardGroup.add(ring);
-    ripples.push({ mesh: ring, t: -i * 0.25, base: Math.max(p.w, p.h) / 2 + 8 });
+    ripples.push({ mesh: ring, t: -i * 0.3, base: Math.max(p.w, p.h) / 2 + 10 });
   }
 }
 
-// Win burst: small flat squares fly out of the card and fall.
-var confetti = [];
+// Win: a soft green outline glows around the card and fades as it grows. No confetti, no fanfare.
+var glows = [];
 function celebrate() {
   if (!renderer || reduceMotion) return;
-  var colors = [0x1f5fbf, 0x1e6b3a, 0xffe2a8, 0xb3261e, 0x1d1d1f];
-  for (var i = 0; i < 70; i++) {
-    var m = plane(10, 10, null, colors[i % colors.length]);
-    m.position.set((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80, 4);
-    cardGroup.add(m);
-    var angle = Math.random() * Math.PI * 2;
-    var speed = 4 + Math.random() * 7;
-    confetti.push({ mesh: m, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed + 4, spin: (Math.random() - 0.5) * 0.3, life: 1 });
-  }
+  var m = plane(CARD_W + 24, CARD_H + 24, outlineTex(CARD_W + 24, CARD_H + 24, '#16a34a', 4));
+  m.position.z = 3;
+  cardGroup.add(m);
+  glows.push({ mesh: m, t: 0 });
 }
 
+// Every effect runs on seconds, not frames, so it looks the same on a 60 Hz or a 120 Hz screen.
 var lastTime = performance.now();
 function loop() {
   requestAnimationFrame(loop);
   var now = performance.now();
-  stepTurn(Math.min(0.05, (now - lastTime) / 1000));
+  var dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
+  stepTurn(dt);
+
   for (var r = ripples.length - 1; r >= 0; r--) {
     var rp = ripples[r];
-    rp.t += 0.02;
-    if (rp.t < 0) { rp.mesh.visible = false; continue; }
-    rp.mesh.visible = true;
-    var sc = rp.base * (reduceMotion ? 1.3 : 1 + rp.t * 1.6);
+    rp.t += dt / 0.9; // each ring lasts 0.9 seconds
+    if (rp.t < 0) continue;
+    var t = Math.min(rp.t, 1);
+    var out = 1 - (1 - t) * (1 - t); // fast at first, then slowing
+    var sc = rp.base * (reduceMotion ? 1.2 : 1 + out * 0.7);
     rp.mesh.scale.set(sc, sc, 1);
-    rp.mesh.material.opacity = 0.8 * (1 - rp.t);
+    rp.mesh.material.opacity = 0.7 * Math.pow(1 - t, 1.5);
     if (rp.t >= 1) { cardGroup.remove(rp.mesh); rp.mesh.geometry.dispose(); ripples.splice(r, 1); }
   }
-  for (var c = confetti.length - 1; c >= 0; c--) {
-    var cf = confetti[c];
-    cf.mesh.position.x += cf.vx; cf.mesh.position.y += cf.vy;
-    cf.vy -= 0.25; cf.mesh.rotation.z += cf.spin; cf.life -= 0.008;
-    if (cf.life <= 0 || cf.mesh.position.y < -400) { cardGroup.remove(cf.mesh); confetti.splice(c, 1); }
+
+  for (var c = glows.length - 1; c >= 0; c--) {
+    var gl = glows[c];
+    gl.t += dt / 1.1;
+    var gt = Math.min(gl.t, 1);
+    var grow = 1 + (1 - (1 - gt) * (1 - gt)) * 0.06;
+    gl.mesh.scale.set(grow, grow, 1);
+    gl.mesh.material.opacity = Math.sin(gt * Math.PI) * 0.9; // fades in, then out
+    if (gl.t >= 1) { cardGroup.remove(gl.mesh); glows.splice(c, 1); }
   }
+
   for (var i = pulses.length - 1; i >= 0; i--) {
     var pu = pulses[i];
-    pu.t += 0.05;
-    var s = 1 + Math.sin(Math.min(pu.t, 1) * Math.PI) * 0.12;
+    pu.t += dt / 0.35;
+    var s = 1 + Math.sin(Math.min(pu.t, 1) * Math.PI) * 0.08;
     meshes[pu.id].scale.set(s, s, 1);
-    badges[pu.id].scale.set(s * 1.3, s * 1.3, 1);
+    badges[pu.id].scale.set(s * 1.2, s * 1.2, 1);
     if (pu.t >= 1) { meshes[pu.id].scale.set(1, 1, 1); badges[pu.id].scale.set(1, 1, 1); pulses.splice(i, 1); }
   }
   renderer.render(scene, camera);
