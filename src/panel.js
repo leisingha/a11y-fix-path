@@ -26,7 +26,7 @@ export function drawPanel(g, w, h, title, lines, opts) {
   g.fillStyle = opts.titleColor || '#1d1d1f';
   g.font = '700 30px system-ui, sans-serif';
   g.fillText(title, 26, 52);
-  g.fillStyle = '#d9d5cc';
+  g.fillStyle = '#e4e4e7';
   g.fillRect(26, 68, w - 52, 3);
   var y = 112;
   for (var i = 0; i < lines.length; i++) {

@@ -8,15 +8,19 @@
 <style>
   .path { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }
   @media (max-width: 860px) { .path { grid-template-columns: 1fr; } }
-  .path a { display: block; text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 16px; }
-  .path a:hover { background: #fffdf6; }
-  .path .num { font-size: 32px; font-weight: 800; color: var(--accent); }
-  .path h2 { margin: 2px 0 6px; }
-  .path p { margin: 0; color: var(--muted); }
-  table { border-collapse: collapse; width: 100%; background: #fff; }
-  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: #efece4; }
-  .meta { color: var(--muted); font-size: 15px; }
+  .path a { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
+  .path a:hover { border-color: var(--line-strong); box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+  .path .num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--soft); font-size: 14px; font-weight: 600; }
+  .path h2 { margin: 12px 0 6px; }
+  .path p { margin: 0; color: var(--muted); font-size: 15px; }
+  @media (prefers-reduced-motion: reduce) { .path a { transition: none; } }
+  .tablewrap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: var(--shadow-sm); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 500; font-size: 14px; background: var(--card); }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 8px; }
 </style>
 </head>
 <body>
@@ -41,10 +45,10 @@
     <a href="03_Minigame/index.html"><span class="num">3</span><h2>Practice</h2><p>"Sounds Wrong": find the three broken parts of a card that looks finished, turn it over to see its accessibility tree, and clear three cards. No timer, and new problems every round. (About 45 seconds for one card.)</p></a>
   </div>
 
-  <p><a class="btn primary" href="01_Fixer/index.html">Start the two-minute path →</a> &nbsp; <a class="btn" href="04_Capture/A11yFixPath_capture.mp4">Watch the capture video</a></p>
+  <p class="cta"><a class="btn primary" href="01_Fixer/index.html">Start the two-minute path →</a> <a class="btn" href="04_Capture/A11yFixPath_capture.mp4">Watch the capture video</a></p>
 
   <h2>The four create outputs</h2>
-  <table>
+  <div class="tablewrap"><table>
     <thead><tr><th scope="col">#</th><th scope="col">Output</th><th scope="col">Folder</th><th scope="col">Tool</th></tr></thead>
     <tbody>
       <tr><td>1</td><td>Fixer: five WCAG checks on JSX, a proposed fix for each, accept or reject, then re-check</td><td>01_Fixer</td><td>Plain HTML and JavaScript</td></tr>
@@ -52,7 +56,7 @@
       <tr><td>3</td><td>Minigame "Sounds Wrong": inspect, hear and fix, with random problems each round</td><td>03_Minigame</td><td>Three.js (flip card, sound, three levels)</td></tr>
       <tr><td>4</td><td>Capture video of the full path, plus this start page that joins the pieces into one beat</td><td>04_Capture, START_HERE.html</td><td>Playwright screen capture, ffmpeg</td></tr>
     </tbody>
-  </table>
+  </table></div>
 
   <h2>Why these tools</h2>
   <p id="tool-choice">I built everything as static web pages because the people I want to hire me are front-end teams, and they ship accessible interfaces in the browser. Three.js draws the explainer and the game, but every word and control also exists in the page itself, so the pieces work with a keyboard and a screen reader, which is the skill the work is meant to show.</p>

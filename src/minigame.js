@@ -496,7 +496,7 @@ function buildCard(levelIndex) {
   while (cardGroup.children.length) cardGroup.remove(cardGroup.children[0]);
   meshes = {}; badges = {};
 
-  var shadow = plane(392, 452, null, 0xd9d5cc); shadow.position.set(6, -6, -2); cardGroup.add(shadow);
+  var shadow = plane(392, 452, null, 0xe4e4e7); shadow.position.set(6, -6, -2); cardGroup.add(shadow);
   var card = plane(392, 452, null, 0xffffff); card.position.set(0, 0, -1); cardGroup.add(card);
 
   LEVELS[levelIndex].parts.forEach(function (p) {
@@ -620,7 +620,7 @@ function initScene() {
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
   catch (e) { stage.innerHTML = '<p style="padding:20px">The picture of the card needs WebGL. The list of parts on the left plays the whole game without it.</p>'; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0xf6f4ef);
+  renderer.setClearColor(0xfafafa);
   stage.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   scene = new THREE.Scene();

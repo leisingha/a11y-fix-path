@@ -221,17 +221,17 @@ function initScene() {
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0xf6f4ef);
+  renderer.setClearColor(0xfafafa);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   stage.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden', 'true');
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf6f4ef, 30, 70);
+  scene.fog = new THREE.Fog(0xfafafa, 30, 70);
   camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d5cc, 1.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e4e7, 1.6));
   var sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
@@ -242,7 +242,7 @@ function initScene() {
   scene.add(sun);
 
   // Floor and track.
-  var floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), std(0xefece4));
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), std(0xf4f4f5));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
@@ -250,7 +250,7 @@ function initScene() {
   track.position.set(STOP_OFFSET / 2, 0.04, TRACK_Z);
   scene.add(track);
   for (var d = -10; d <= 14; d += 1) {
-    var dash = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 0.08), std(0xd9d5cc));
+    var dash = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 0.08), std(0xe4e4e7));
     dash.position.set(d, 0.09, TRACK_Z);
     scene.add(dash);
   }
