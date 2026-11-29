@@ -6,7 +6,7 @@ An icon-only button looks fine, but a screen reader user hears only "button". Th
 
 1. **Find it.** A fixer checks a React component, proposes `aria-label="Subscribe"`, and re-checks after you accept.
 2. **See why.** In a 3D scene, the button rides a track through four stops: the JSX code, the DOM as a tree of boxes, the accessibility tree as a tree of spheres, and a speaker that gives off sound rings. It goes once before the fix and once after.
-3. **Practice.** In "Sounds Wrong", a card looks finished but three of its five parts are broken for screen reader users. Inspect each part, hear what it says (the page speaks it aloud, and M mutes), and pick the fix. Turn the card over (button, F key, or drag) to see its accessibility tree, where a broken part is a hollow red sphere. Clear three cards (newsletter, sign-in form, nav bar) and the tile on the level map hops to the next. A Hint button runs the same rule as the fixer. There is no timer and no points, and each round breaks a different set.
+3. **Practice.** In "Sounds Wrong", a card looks finished but three of its five parts are broken for screen reader users. Inspect each part, hear what it says (the page speaks it aloud, and M mutes), and pick the fix. Turn the card over (button, F key, or drag) to see its accessibility tree, where a broken part is a hollow red ring. Clear three cards (newsletter, sign-in form, nav bar) and the tile on the level map glides to the next. A Hint button runs the same rule as the fixer. There is no timer and no points, and each round breaks a different set.
 
 ## How to open it
 

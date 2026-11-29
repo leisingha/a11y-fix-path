@@ -24,9 +24,9 @@
   #map .done .dot { background: var(--good); border-color: var(--good); color: #fff; }
   #map .here .name { color: var(--ink); font-weight: 600; }
   #map .teach { font-size: 13px; }
-  #tile { position: absolute; top: 2px; width: 30px; height: 30px; margin-left: -15px; border-radius: 8px; background: var(--accent); box-shadow: 0 2px 6px rgba(29,78,216,.35); z-index: 2; transition: left .9s cubic-bezier(.6,0,.4,1); }
-  body[data-travel="traveling"] #tile { animation: hop .45s ease-in-out 2; }
-  @keyframes hop { 50% { transform: translateY(-14px) rotate(90deg); } }
+  #tile { position: absolute; top: 2px; width: 30px; height: 30px; margin-left: -15px; border-radius: 8px; background: var(--accent); box-shadow: 0 2px 6px rgba(29,78,216,.35); z-index: 2; transition: left .9s cubic-bezier(.65,0,.35,1); }
+  body[data-travel="traveling"] #tile { animation: glide .9s ease-in-out 1; }
+  @keyframes glide { 50% { transform: translateY(-3px) scale(1.08); } }
   @media (prefers-reduced-motion: reduce) { #tile { transition: none; } body[data-travel="traveling"] #tile { animation: none; } }
   .stagebar { display: flex; gap: 12px; align-items: center; margin: 10px 0 0; }
   .stagebar .hint { font-size: 14px; color: var(--muted); }
