@@ -14,7 +14,7 @@ Clone the repo and double-click **START_HERE.html**. It opens in any current bro
 
 Live version: https://leisingha.github.io/a11y-fix-path/
 
-If a page does not open on your machine, watch `04_Capture/A11yFixPath_capture.mp4`.
+If a page does not open on your machine, watch `04_Capture/LeiSingha_A11yFixPath_prototype.mp4`. Its captions are burned in, and the same captions are in the `.srt` file next to it.
 
 ## Folder map
 
@@ -24,10 +24,11 @@ If a page does not open on your machine, watch `04_Capture/A11yFixPath_capture.m
 | `01_Fixer/` | Fixer: five WCAG checks, accept or reject, re-check (plain HTML and JavaScript) |
 | `02_Explainer/` | 3D explainer (Three.js, built from `src/explainer.js`) |
 | `03_Minigame/` | "Sounds Wrong" card game with three levels (Three.js, built from `src/minigame.js`, `src/levels.js` and `src/sound.js`) |
-| `04_Capture/` | Capture video of the whole path |
+| `04_Capture/` | Captioned capture video of the whole path (1080p, about 100 seconds), plus its captions as `.srt` |
 | `shared/` | Shared styles, the state machine helper, and the accessibility rules both the fixer and the game use |
 | `src/` | Readable source for the two Three.js pieces. Card data lives in `src/levels.js` |
 | `tests/check.py` | Browser checks (Playwright): `python3 tests/check.py` |
+| `tests/capture.py` | Re-records the capture video and its captions (Playwright and ffmpeg): `python3 tests/capture.py`. The caption words are at the top of the file. |
 | `STATE_MACHINES.md` | Every state machine, its events, and the bugs they fixed |
 
 ## Build

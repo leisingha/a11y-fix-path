@@ -41,6 +41,9 @@ with sync_playwright() as p:
     # Start page and minigame load
     page.goto(ROOT + "START_HERE.html")
     check("start page: has three path links", page.locator(".path a").count() == 3)
+    video = page.get_attribute("a[href$='.mp4']", "href")
+    video_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), video or "missing")
+    check("start page: video link points to a real file", video is not None and os.path.isfile(video_file), video)
     page.goto(ROOT + "03_Minigame/index.html")
     page.wait_for_timeout(800)
     check("minigame: loads", page.get_attribute("body", "data-game") == "intro")

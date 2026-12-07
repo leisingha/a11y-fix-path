@@ -1,0 +1,55 @@
+1
+00:00:03,533 --> 00:00:08,867
+An icon-only button looks fine, but a screen reader user hears only “button”.
+
+2
+00:00:08,967 --> 00:00:15,700
+1 · Find it. A checker reads React JSX for five common WCAG failures and proposes a fix in the source.
+
+3
+00:00:15,800 --> 00:00:20,800
+Tier 1 fixes are safe to apply. Tier 2 fixes need a person to confirm the words.
+
+4
+00:00:20,900 --> 00:00:28,767
+Accept the fix for the icon button. The checker runs again and the warning clears.
+
+5
+00:00:28,867 --> 00:00:36,367
+2 · See why. The same button travels from the JSX, to the DOM, to the accessibility tree, to a screen reader.
+
+6
+00:00:36,467 --> 00:00:44,767
+Before the fix, the button has no name. In the accessibility tree it is a hollow red node.
+
+7
+00:00:44,867 --> 00:00:55,367
+The fix adds one attribute: aria-label="Subscribe".
+
+8
+00:00:55,467 --> 00:01:03,100
+After the fix, a screen reader says “Subscribe, button”. Same pixels, different experience.
+
+9
+00:01:03,200 --> 00:01:07,500
+3 · Practice. In “Sounds Wrong”, three of five parts are broken, and you can’t tell which by looking.
+
+10
+00:01:07,600 --> 00:01:13,767
+Pick a part to hear what a screen reader says.
+
+11
+00:01:13,867 --> 00:01:20,233
+A wrong fix explains why it fails. There is no timer and no score.
+
+12
+00:01:20,333 --> 00:01:32,300
+Turn the card over to see its accessibility tree. Broken parts are hollow red nodes.
+
+13
+00:01:32,400 --> 00:01:37,700
+Every word in the 3D view is also real HTML, so the whole game works with a keyboard and a screen reader.
+
+14
+00:01:37,800 --> 00:01:43,467
+Three cards to clear: a newsletter, a sign-in form and a nav bar.
