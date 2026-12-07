@@ -1,7 +1,7 @@
 {
   "name": "a11y-fix-path",
   "version": "1.0.0",
-  "description": "Fix one button three ways: a fixer, a 3D explainer and a 2D minigame about screen reader accessibility. DG8117 Create.",
+  "description": "Fix one button three ways: a fixer, a 3D explainer and a 2D minigame about screen reader accessibility. DG8117 prototype.",
   "private": true,
   "scripts": {
     "build": "npm run build:explainer && npm run build:minigame",

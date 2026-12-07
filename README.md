@@ -1,6 +1,6 @@
 # A11y Fix Path
 
-Lei Singha · DG8117 Introduction to Game Design · Create · Make the Thing · Fall 2026
+Lei Singha · DG8117 Introduction to Game Design · Prototype · Fall 2026
 
 An icon-only button looks fine, but a screen reader user hears only "button". This project walks one visitor through that bug in under two minutes, in three moves.
 

@@ -8,7 +8,7 @@
 
 ## What this is
 
-A course artifact for DG8117 (Introduction to Game Design, TMU Master of Digital Media, Fall 2026). The Create rubric grades whether the thing exists, whether one beat is complete, whether the tool fits the work, and whether the files open for a stranger. Four outputs, one thing a visitor can see, play or walk in under two minutes: fixer, explainer, minigame, capture video.
+A course artifact for DG8117 (Introduction to Game Design, TMU Master of Digital Media, Fall 2026). The current gate is Prototype · Show the Room. Its rubric grades an in-person showing, a 60 to 180 second video a stranger can follow, whether it runs twice without rescue, and a package named like a portfolio drop (LeiSingha_A11yFixPath_prototype). Four outputs, one thing a visitor can see, play or walk in under two minutes: fixer, explainer, minigame, capture video.
 
 ## How the code is organised
 
