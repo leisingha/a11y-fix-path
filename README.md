@@ -58,3 +58,7 @@ I built everything as static web pages because the people I want to hire me are 
 - The fixer runs in the browser, not yet as a VS Code extension. The checking logic is the part that will move into the extension.
 - The fixer uses simple pattern matching on the sample code, not a full JSX parser, so unusual code may not be caught.
 - The practitioner interview committed to in the Research gate has not happened yet.
+
+## What I would do next
+
+Next, I would replace the fixer's pattern matching with a real JSX parser, so it can check any React component instead of only my sample code, and test its results against eslint-plugin-jsx-a11y on real projects.
