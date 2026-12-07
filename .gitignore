@@ -1,2 +1,4 @@
 node_modules/
 .DS_Store
+04_Capture/*.voice.wav
+04_Capture/*.tmp.mp4

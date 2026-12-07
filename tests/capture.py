@@ -15,7 +15,8 @@
 # STATE_MACHINES.md), so it plays the same path every time. Only which card parts are
 # broken changes between runs.
 #
-# To change what the video says, edit CAPTIONS and the two cards below, then run again.
+# To change what the video says, edit CAPTIONS and the two cards below, run this again,
+# then run tests/voiceover.py to add the spoken track. The video this writes has no sound.
 
 import os, sys, time, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
@@ -28,21 +29,27 @@ NAME = "LeiSingha_A11yFixPath_prototype"
 # ---------------------------------------------------------------------------
 # Words. Each caption is shown from its beat until the next caption starts.
 # ---------------------------------------------------------------------------
+#
+# These are also the voiceover script: tests/voiceover.py reads the .srt this writes and
+# speaks each caption in its slot, so the captions always match what is said.
+# "title" plays over the title card and "end" over the end card.
 CAPTIONS = {
-    "problem":   "An icon-only button looks fine, but a screen reader user hears only “button”.",
-    "fixer":     "1 · Find it. A checker reads React JSX for five common WCAG failures and proposes a fix in the source.",
-    "tiers":     "Tier 1 fixes are safe to apply. Tier 2 fixes need a person to confirm the words.",
-    "accept":    "Accept the fix for the icon button. The checker runs again and the warning clears.",
-    "explainer": "2 · See why. The same button travels from the JSX, to the DOM, to the accessibility tree, to a screen reader.",
-    "empty":     "Before the fix, the button has no name. In the accessibility tree it is a hollow red node.",
-    "apply":     "The fix adds one attribute: aria-label=\"Subscribe\".",
-    "after":     "After the fix, a screen reader says “Subscribe, button”. Same pixels, different experience.",
-    "game":      "3 · Practice. In “Sounds Wrong”, three of five parts are broken, and you can’t tell which by looking.",
-    "listen":    "Pick a part to hear what a screen reader says.",
-    "wrong":     "A wrong fix explains why it fails. There is no timer and no score.",
-    "flip":      "Turn the card over to see its accessibility tree. Broken parts are hollow red nodes.",
-    "win":       "Every word in the 3D view is also real HTML, so the whole game works with a keyboard and a screen reader.",
-    "levels":    "Three cards to clear: a newsletter, a sign-in form and a nav bar.",
+    "title":     "A11y Fix Path, a prototype by Lei Singha.",
+    "problem":   "This button looks fine. But a screen reader user hears just one word: “button”.",
+    "fixer":     "Step one. A checker scans React code for five common WCAG failures, and suggests a fix for each.",
+    "tiers":     "Tier 1 is safe to apply. Tier 2 needs a human to check.",
+    "accept":    "Accept the fix for the icon button. The checker runs again, and the warning is gone.",
+    "explainer": "Step two shows why. We follow the button from the code to what a screen reader hears.",
+    "empty":     "Before the fix, the button has no name: a hollow red node in the tree. So the screen reader says only “button”.",
+    "apply":     "The fix is one attribute: aria-label=\"Subscribe\". Now the button goes back through each stop, and this time every layer carries the name.",
+    "after":     "After the fix, the screen reader says “Subscribe, button”. Same pixels, different experience.",
+    "game":      "Step three is a game called “Sounds Wrong”. Three parts are broken.",
+    "listen":    "You can’t see which ones, so you pick a part and listen.",
+    "wrong":     "A wrong fix tells you why it fails. There’s no timer and no score.",
+    "flip":      "Press F and the card turns over to show its accessibility tree, where broken parts are hollow red rings. Turn it back and fix the other two.",
+    "win":       "Every word here is also real HTML, so it works with a keyboard and a screen reader.",
+    "levels":    "Three cards in all: a newsletter, a sign-in form and a nav bar.",
+    "end":       "Try it yourself at the link on screen. Thanks for watching.",
 }
 
 TITLE_CARD = {
@@ -180,16 +187,18 @@ def srt_stamp(seconds):
     return "%02d:%02d:%02d,%03d" % (ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60, ms % 1000)
 
 
-def write_captions(marks, shift, last_end, ass_path, srt_path):
+def write_captions(marks, shift, last_end, total, ass_path, srt_path):
     # marks: list of [seconds into the recording, caption key]. Each caption runs until the next one.
-    events = []
+    # The title caption sits on the title card, and the end caption on the end card.
+    events = [[0.3, shift - 0.15, CAPTIONS["title"]]]
     for i in range(len(marks)):
         start = marks[i][0] + shift
         if i + 1 < len(marks):
             end = marks[i + 1][0] + shift - 0.1
         else:
-            end = last_end
+            end = last_end - 0.1
         events.append([start, end, CAPTIONS[marks[i][1]]])
+    events.append([last_end + 0.3, total - 0.3, CAPTIONS["end"]])
 
     ass = [
         "[Script Info]", "ScriptType: v4.00+", "PlayResX: %d" % W, "PlayResY: %d" % H, "WrapStyle: 0", "",
@@ -348,10 +357,10 @@ def main():
 
         # ---- 1 · Find it ----------------------------------------------------
         caption("fixer")
-        hold(2.4)
+        hold(2.9)
         click("#run")
         until("document.body.dataset.checker === 'open'")
-        hold(2.8)
+        hold(3.3)
         caption("tiers")
         scroll_to("p:has-text('mechanical fix, safe to apply')", 470, 1.1)  # the tier key, above the caption box
         hold(4.0)
@@ -392,7 +401,7 @@ def main():
         hold(0.3)
         scroll_to(".mapwrap", "start", 0.9)  # the level map, the card and the panels all on screen
         caption("game")
-        hold(4.4)
+        hold(5.0)
 
         card = int(state("card")) - 1
         parts = page.evaluate(
@@ -437,7 +446,7 @@ def main():
             hold(0.9)
         until("document.body.dataset.game === 'won' && document.body.dataset.side === 'back'")
         caption("win")
-        hold(5.4)
+        hold(6.4)
 
         caption("levels")
         scroll_to(".mapwrap", "start", 0.6)  # keep the level map in view for the tile's glide
@@ -456,7 +465,7 @@ def main():
     # ---- put it together: title card, recording, end card, captions -------
     ass = os.path.join(work, "captions.ass")
     srt = os.path.join(OUT_DIR, NAME + ".srt")
-    write_captions(marks, TITLE_SECONDS, TITLE_SECONDS + recorded, ass, srt)
+    write_captions(marks, TITLE_SECONDS, TITLE_SECONDS + recorded, TITLE_SECONDS + recorded + END_SECONDS, ass, srt)
     out = os.path.join(OUT_DIR, NAME + ".mp4")
     fade = 0.4
     graph = (
